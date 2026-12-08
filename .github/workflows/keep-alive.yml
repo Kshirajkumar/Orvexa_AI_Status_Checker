@@ -1,0 +1,25 @@
+name: Orvexa Status & Backend Keep-Alive
+
+on:
+  schedule:
+    # GitHub Actions fastest cron is every 5 minutes (well inside Render's 15-min sleep limit)
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Orvexa Main Backend (api.getorvexa.in)
+        run: |
+          curl -fsS --max-time 60 "https://api.getorvexa.in/api/v1/health"
+
+      - name: Open Status Website Homepage (prevents 15-min Render sleep)
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 60 "https://YOUR-STATUS-SERVICE.onrender.com/" > /dev/null
+
+      - name: Trigger Status Backend Keep-Alive Pulse
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 60 "https://YOUR-STATUS-SERVICE.onrender.com/api/cron/pulse"
