@@ -1,15 +1,13 @@
 # Orvexa Status & Keep-Alive Monitor
 
-Live operational status portal and 1-minute Render keep-alive monitor for **Orvexa AI** (`https://api.getorvexa.in` and `https://www.getorvexa.in`).
+Live operational status portal and 1-minute Render keep-alive monitor for **Orvexa AI** (`https://api.getorvexa.in` and `https://www.getorvexa.in`), backed by the `status_probe_logs` table in your main Supabase database.
 
-## What It Does
-- **1-Minute Background Worker**: Automatically probes `https://api.getorvexa.in/api/v1/health`, `https://api.getorvexa.in/`, and `https://www.getorvexa.in` every 60 seconds (`PROBE_INTERVAL_MS=60000`) to keep Render's main backend warm and prevent 15-minute idle spin-down.
-- **Cached Telemetry**: Stores up to 24 hours of probe records in memory + `.cache/probe-cache.json` so page loads are instant.
-- **3 Views**: Live Status, Latency History, and Endpoints & Deploy Guide.
+## 1. Create the Database Table
+Run `supabase_status_table.sql` once in your **Supabase → SQL Editor** to create `public.status_probe_logs`.
 
-## Deploy to Render (Standalone Repo)
+## 2. Deploy to Render
 1. Push this repository to GitHub (`main` branch).
-2. Create a new **Render Web Service** connected to this repository:
+2. Create a **Render Web Service** connected to this repository:
    - **Build Command:** `npm install --include=dev && npm run build`
    - **Start Command:** `npm start`
    - **Health Check Path:** `/api/health`
@@ -18,5 +16,7 @@ Live operational status portal and 1-minute Render keep-alive monitor for **Orve
      - `PROBE_INTERVAL_MS=60000`
      - `TARGET_API_URL=https://api.getorvexa.in`
      - `TARGET_WEB_URL=https://www.getorvexa.in`
-3. Copy your deployed Render URL (e.g. `https://orvexa-status.onrender.com`) and replace `YOUR-STATUS-SERVICE.onrender.com` inside `.github/workflows/keep-alive.yml`.
+     - `SUPABASE_URL` *(same Supabase project URL as your main backend)*
+     - `SUPABASE_SECRET_KEY` *(same server secret key as your main backend)*
+3. Copy your deployed Render URL and replace `YOUR-STATUS-SERVICE.onrender.com` inside `.github/workflows/keep-alive.yml`.
 4. Open **GitHub → Actions → Orvexa Status & Backend Keep-Alive → Run workflow** once to activate the 5-minute schedule keeping both Render services awake 24/7.

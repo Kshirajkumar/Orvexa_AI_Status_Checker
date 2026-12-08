@@ -19,6 +19,15 @@ export interface ProbeRecord {
   trigger: 'startup' | 'interval' | 'manual' | 'cron';
 }
 
+export interface DailyUptimeStat {
+  date: string; // YYYY-MM-DD (local server ISO date key)
+  endpointId: EndpointId;
+  totalChecks: number;
+  successfulChecks: number;
+  coldStartCount: number;
+  totalLatencyMs: number;
+}
+
 export interface EndpointSummary {
   id: EndpointId;
   name: string;
@@ -55,4 +64,5 @@ export interface StatusCacheSnapshot {
   isProbing: boolean;
   endpoints: EndpointSummary[];
   history: ProbeRecord[];
+  dailyStats: DailyUptimeStat[];
 }

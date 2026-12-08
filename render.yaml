@@ -15,3 +15,7 @@ services:
         value: https://api.getorvexa.in
       - key: TARGET_WEB_URL
         value: https://www.getorvexa.in
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

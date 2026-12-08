@@ -90,12 +90,12 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Load cached telemetry and refresh every 30s (reads warm server cache without hitting api.getorvexa.in directly)
+  // Load cached telemetry and refresh every 10s (reads warm server cache without hitting api.getorvexa.in directly)
   useEffect(() => {
     void fetchCachedStatus();
     const pollId = window.setInterval(() => {
       void fetchCachedStatus();
-    }, 30_000);
+    }, 10_000);
     return () => window.clearInterval(pollId);
   }, [fetchCachedStatus]);
 
@@ -125,7 +125,7 @@ export default function App() {
         onRunProbe={() => void handleRunProbe()}
       />
 
-      <main className="mx-auto w-full max-w-[1216px] flex-1 px-6 py-10 md:px-8 md:py-12">
+      <main className="mx-auto w-full max-w-[1216px] flex-1 px-4 py-6 sm:px-6 sm:py-10 md:px-8 md:py-12">
         {errorMessage && (
           <div className="mb-6 flex items-center justify-between gap-4 rounded-[12px] border border-[var(--orvexa-red)] bg-[var(--orvexa-red-soft)] px-4 py-3 text-[13.5px] text-[var(--orvexa-red)]">
             <span>{errorMessage}</span>
@@ -141,9 +141,9 @@ export default function App() {
 
         {isLoading && !snapshot ? (
           <div className="space-y-6">
-            <div className="h-10 w-64 animate-pulse rounded-[10px] bg-[var(--orvexa-line)] opacity-50" />
+            <div className="h-10 w-64 max-w-full animate-pulse rounded-[10px] bg-[var(--orvexa-line)] opacity-50" />
             <div className="h-28 w-full animate-pulse rounded-[14px] bg-[var(--orvexa-line)] opacity-40" />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={i}
@@ -170,7 +170,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[var(--orvexa-line)]">
-        <div className="mx-auto flex w-full max-w-[1216px] flex-col items-start justify-between gap-3 px-6 py-6 text-[12.5px] text-[var(--orvexa-muted)] sm:flex-row sm:items-center md:px-8">
+        <div className="mx-auto flex w-full max-w-[1216px] flex-col items-start justify-between gap-3 px-4 py-6 text-[12px] text-[var(--orvexa-muted)] sm:flex-row sm:items-center sm:px-6 sm:text-[12.5px] md:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[var(--orvexa-ink)]">Orvexa</span>
             <span aria-hidden="true">·</span>

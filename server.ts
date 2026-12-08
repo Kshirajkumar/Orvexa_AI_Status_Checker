@@ -11,6 +11,11 @@ import type {
   ProbeRecord,
   StatusCacheSnapshot,
 } from './src/types/status.ts';
+import {
+  loadInitialStateFromDb,
+  persistProbeCycle,
+  type PersistedState,
+} from './src/db/statusStore.ts';
 
 dotenv.config();
 
@@ -32,11 +37,7 @@ const TARGET_WEB_URL = normalizeBaseUrl(process.env.TARGET_WEB_URL, 'https://www
 const CRON_SECRET = process.env.CRON_SECRET || '';
 const COLD_START_THRESHOLD_MS = 3000;
 const PROBE_TIMEOUT_MS = 18_000;
-const MAX_HISTORY_RECORDS = 864;
 const MANUAL_COOLDOWN_MS = 8_000;
-
-const CACHE_DIR = path.resolve(process.cwd(), '.cache');
-const CACHE_FILE = path.join(CACHE_DIR, 'probe-cache.json');
 
 interface TargetConfig {
   id: EndpointId;
@@ -66,51 +67,17 @@ const TARGETS: TargetConfig[] = [
   },
 ];
 
-interface PersistedState {
-  totalCyclesRun: number;
-  lastCheckedAt: string | null;
-  history: ProbeRecord[];
-}
-
 const serverStartedAt = new Date().toISOString();
-let persistedState: PersistedState = loadPersistedState();
+let persistedState: PersistedState = {
+  totalCyclesRun: 0,
+  lastCheckedAt: null,
+  history: [],
+  dailyStats: [],
+  storageBackend: 'local-cache',
+};
 let nextCheckAt: string | null = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
 let activeProbePromise: Promise<StatusCacheSnapshot> | null = null;
 let lastManualTriggerAt = 0;
-
-function loadPersistedState(): PersistedState {
-  try {
-    if (fs.existsSync(CACHE_FILE)) {
-      const raw = fs.readFileSync(CACHE_FILE, 'utf-8');
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (Array.isArray(parsed.history)) {
-        return {
-          totalCyclesRun: typeof parsed.totalCyclesRun === 'number' ? parsed.totalCyclesRun : 0,
-          lastCheckedAt: typeof parsed.lastCheckedAt === 'string' ? parsed.lastCheckedAt : null,
-          history: parsed.history.slice(0, MAX_HISTORY_RECORDS),
-        };
-      }
-    }
-  } catch (err) {
-    console.warn('[probe-cache] Unable to load existing cache file:', err);
-  }
-  return {
-    totalCyclesRun: 0,
-    lastCheckedAt: null,
-    history: [],
-  };
-}
-
-function savePersistedState(state: PersistedState): void {
-  try {
-    fs.mkdirSync(CACHE_DIR, { recursive: true });
-    const tempFile = `${CACHE_FILE}.tmp`;
-    fs.writeFileSync(tempFile, JSON.stringify(state), 'utf-8');
-    fs.renameSync(tempFile, CACHE_FILE);
-  } catch (err) {
-    console.warn('[probe-cache] Failed to persist cache:', err);
-  }
-}
 
 async function fetchWithTimeout(
   url: string,
@@ -291,6 +258,7 @@ function buildSnapshot(): StatusCacheSnapshot {
     isProbing: activeProbePromise !== null,
     endpoints,
     history: persistedState.history,
+    dailyStats: persistedState.dailyStats,
   };
 }
 
@@ -304,17 +272,12 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
       const results = await Promise.all(TARGETS.map((target) => probeTarget(target, trigger)));
       const nowIso = new Date().toISOString();
 
-      persistedState = {
-        totalCyclesRun: persistedState.totalCyclesRun + 1,
-        lastCheckedAt: nowIso,
-        history: [...results, ...persistedState.history].slice(0, MAX_HISTORY_RECORDS),
-      };
+      persistedState = await persistProbeCycle(persistedState, results, nowIso);
       nextCheckAt = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
-      savePersistedState(persistedState);
 
       const apiCheck = results.find((r) => r.endpointId === 'api-health');
       console.log(
-        `[keep-alive:${trigger}] api=${apiCheck?.ok ? 'OK' : 'FAIL'} status=${apiCheck?.statusCode ?? '--'} latency=${apiCheck?.latencyMs ?? 0}ms`,
+        `[keep-alive:${trigger}] db=${persistedState.storageBackend} api=${apiCheck?.ok ? 'OK' : 'FAIL'} status=${apiCheck?.statusCode ?? '--'} latency=${apiCheck?.latencyMs ?? 0}ms`,
       );
 
       return buildSnapshot();
@@ -327,6 +290,8 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
 }
 
 async function startServer(): Promise<void> {
+  persistedState = await loadInitialStateFromDb();
+
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
@@ -335,6 +300,7 @@ async function startServer(): Promise<void> {
     res.json({
       status: 'ok',
       service: 'orvexa-status-monitor',
+      storageBackend: persistedState.storageBackend,
       uptimeSeconds: Math.round(process.uptime()),
       lastCheckedAt: persistedState.lastCheckedAt,
       nextCheckAt,
@@ -374,6 +340,7 @@ async function startServer(): Promise<void> {
 
     res.json({
       ok: true,
+      storageBackend: persistedState.storageBackend,
       overallStatus: snapshot.overallStatus,
       lastCheckedAt: snapshot.lastCheckedAt,
       nextCheckAt: snapshot.nextCheckAt,
@@ -399,7 +366,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Orvexa Status & Keep-Alive server listening on port ${PORT}`);
+    console.log(`Orvexa Status & Keep-Alive server listening on port ${PORT} (${persistedState.storageBackend})`);
     console.log(`Background keep-alive interval: ${PROBE_INTERVAL_MS / 1000}s -> ${TARGET_API_URL}/api/v1/health`);
 
     void runProbeCycle('startup');
