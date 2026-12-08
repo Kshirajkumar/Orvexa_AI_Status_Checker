@@ -50,7 +50,7 @@ const TARGETS: TargetConfig[] = [
   {
     id: 'api-health',
     name: 'Orvexa Backend Health',
-    description: 'Primary Render keep-alive target verifying API readiness at /api/v1/health.',
+    description: 'Core backend API readiness and health telemetry endpoint.',
     primaryUrl: `${TARGET_API_URL}/api/v1/health`,
   },
   {
@@ -91,10 +91,9 @@ async function fetchWithTimeout(
       method: 'GET',
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Orvexa-KeepAlive-Prober/1.0 (+https://getorvexa.in)',
+        'User-Agent': 'Orvexa-Status-Monitor/1.0 (+https://www.getorvexa.in)',
         Accept: 'application/json, text/html;q=0.8',
         'Cache-Control': 'no-cache',
-        'X-Orvexa-Keepalive': 'true',
       },
     });
 
@@ -348,6 +347,50 @@ async function startServer(): Promise<void> {
     });
   });
 
+  const getRequestOrigin = (req: Request): string => {
+    const envOrigin = (process.env.APP_URL || process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+    if (envOrigin) return envOrigin;
+    const protoHeader = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
+    const proto = protoHeader.split(',')[0].trim();
+    const host = req.get('host') || `localhost:${PORT}`;
+    return `${proto}://${host}`;
+  };
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = getRequestOrigin(req);
+    res.type('text/plain');
+    res.send(
+      [
+        'User-agent: *',
+        'Allow: /',
+        'Allow: /history',
+        'Allow: /endpoints',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${origin}/sitemap.xml`,
+      ].join('\n'),
+    );
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const origin = getRequestOrigin(req);
+    const lastMod = (persistedState.lastCheckedAt || new Date().toISOString()).slice(0, 10);
+    const urls = [
+      { path: '/', changefreq: 'hourly', priority: '1.0' },
+      { path: '/history', changefreq: 'hourly', priority: '0.8' },
+      { path: '/endpoints', changefreq: 'daily', priority: '0.7' },
+    ];
+    res.type('application/xml');
+    res.send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+        .map(
+          (u) =>
+            `  <url>\n    <loc>${origin}${u.path}</loc>\n    <lastmod>${lastMod}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`,
+        )
+        .join('\n')}\n</urlset>\n`,
+    );
+  });
+
   const isProd = process.env.NODE_ENV === 'production' || fs.existsSync(path.resolve('dist/index.html'));
 
   if (process.env.NODE_ENV !== 'production') {
@@ -359,15 +402,71 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else if (isProd) {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir, { maxAge: '1h' }));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const baseHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+
+    const ROUTE_META: Record<string, { title: string; description: string; canonicalPath: string }> = {
+      '/': {
+        title: 'Orvexa Status — Real-Time Service Availability',
+        description:
+          'Monitor real-time uptime, API response latency, and daily incident history across Orvexa platform services, gateways, and client portals.',
+        canonicalPath: '/',
+      },
+      '/history': {
+        title: 'Latency & Uptime History — Orvexa Status',
+        description:
+          'Inspect historical API latency percentiles, daily uptime calendar records, and service check logs for Orvexa platform services.',
+        canonicalPath: '/history',
+      },
+      '/endpoints': {
+        title: 'Monitored Endpoints — Orvexa System Status',
+        description:
+          'Explore verified service endpoints, HTTP readiness diagnostics, and live response health across the Orvexa platform infrastructure.',
+        canonicalPath: '/endpoints',
+      },
+    };
+
+    app.use(express.static(distDir, { index: false, maxAge: '1h' }));
+    app.get('*', (req: Request, res: Response) => {
+      const cleanPath = req.path.toLowerCase().replace(/\/+$/, '') || '/';
+      const meta = ROUTE_META[cleanPath] || ROUTE_META['/'];
+      const origin = getRequestOrigin(req);
+      const canonical = `${origin}${meta.canonicalPath}`;
+      const ogImage = `${origin}/og-image.png`;
+
+      const html = baseHtml
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${meta.title}</title>`)
+        .replace(
+          /<meta\s+name="description"[\s\S]*?\/>/,
+          `<meta name="description" content="${meta.description}" />`,
+        )
+        .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${canonical}" />`)
+        .replace(
+          /<meta property="og:title" content="[^"]*" \/>/,
+          `<meta property="og:title" content="${meta.title}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:description"[\s\S]*?\/>/,
+          `<meta property="og:description" content="${meta.description}" />\n    <meta property="og:url" content="${canonical}" />`,
+        )
+        .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${ogImage}" />`)
+        .replace(
+          /<meta name="twitter:title" content="[^"]*" \/>/,
+          `<meta name="twitter:title" content="${meta.title}" />`,
+        )
+        .replace(
+          /<meta\s+name="twitter:description"[\s\S]*?\/>/,
+          `<meta name="twitter:description" content="${meta.description}" />`,
+        )
+        .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${ogImage}" />`);
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Orvexa Status & Keep-Alive server listening on port ${PORT} (${persistedState.storageBackend})`);
-    console.log(`Background keep-alive interval: ${PROBE_INTERVAL_MS / 1000}s -> ${TARGET_API_URL}/api/v1/health`);
+    console.log(`Orvexa Status server listening on port ${PORT} (${persistedState.storageBackend})`);
+    console.log(`Scheduled health checks: ${PROBE_INTERVAL_MS / 1000}s -> ${TARGET_API_URL}/api/v1/health`);
 
     void runProbeCycle('startup');
 

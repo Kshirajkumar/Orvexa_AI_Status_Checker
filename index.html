@@ -3,26 +3,135 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f7fb" />
-    <title>Orvexa Status &amp; Keep-Alive | api.getorvexa.in</title>
+    <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#090d16" media="(prefers-color-scheme: dark)" />
+    <title>Orvexa Status — Real-Time Service Availability</title>
     <meta
       name="description"
-      content="Live operational status, latency history, and 1-minute Render keep-alive monitor for Orvexa AI (api.getorvexa.in)."
+      content="Monitor real-time uptime, API response latency, and daily incident history across Orvexa platform services, gateways, and client portals."
     />
-    <meta property="og:title" content="Orvexa Status & Keep-Alive | api.getorvexa.in" />
+    <meta name="application-name" content="Orvexa Status" />
+    <meta name="apple-mobile-web-app-title" content="Orvexa Status" />
+    <meta name="author" content="Orvexa" />
+    <meta
+      name="robots"
+      content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://www.getorvexa.in/" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Orvexa Status" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Orvexa Status — Real-Time Service Availability" />
     <meta
       property="og:description"
-      content="Live operational status, latency history, and 1-minute Render keep-alive monitor for Orvexa AI (api.getorvexa.in)."
+      content="Monitor real-time uptime, API response latency, and daily incident history across Orvexa platform services, gateways, and client portals."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Orvexa Status live service availability and telemetry portal" />
+
+    <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Orvexa Status — Real-Time Service Availability" />
+    <meta
+      name="twitter:description"
+      content="Monitor real-time uptime, API response latency, and daily incident history across Orvexa platform services, gateways, and client portals."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image:alt" content="Orvexa Status live service availability and telemetry portal" />
+
+    <!-- Icons & Manifest -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Structured Data (SEO & AEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "Orvexa",
+            "url": "https://www.getorvexa.in",
+            "logo": "https://www.getorvexa.in/favicon.svg",
+            "description": "Orvexa builds practice automation workflows and AI document tooling for Chartered Accountants and finance teams."
+          },
+          {
+            "@type": "WebSite",
+            "name": "Orvexa Status",
+            "description": "Official real-time operational status, API response latency, and historical uptime portal for Orvexa services."
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Orvexa System Status Portal",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "description": "Monitor live service availability, p50 and p95 latency trends, daily uptime calendars, and verified endpoint diagnostics for Orvexa.",
+            "featureList": [
+              "Real-time API and web portal availability telemetry",
+              "Interactive bar, trend line, and latency distribution analytics",
+              "Daily uptime calendar and historical check logs",
+              "Live verified HTTP readiness endpoint diagnostics"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How is Orvexa service availability monitored?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The Orvexa System Status portal performs scheduled automated HTTP readiness checks every minute across core API, gateway, and web portal endpoints, recording live status codes, response latency, and historical uptime percentages."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which Orvexa services are tracked on the status page?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The portal tracks Orvexa Backend Health (api.getorvexa.in/api/v1/health), Orvexa API Gateway (api.getorvexa.in), and the Orvexa Web Portal (www.getorvexa.in)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where can I view historical latency percentiles and daily uptime records?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Visit the Latency History page to inspect rolling bar graphs, response trend lines, latency distribution buckets, p50/p95 telemetry, and the interactive Daily Uptime Calendar."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What do the status indicators mean on Orvexa Status?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Operational indicates normal HTTP 200 responses under the latency threshold, Elevated Latency indicates reachable responses exceeding 3,000 ms, Degraded indicates partial endpoint failures, and Unreachable indicates consecutive failed checks."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <script>
       (function () {
         try {

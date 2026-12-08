@@ -17,17 +17,17 @@ export function getStatusMeta(status: HealthState): StatusMeta {
         shortLabel: 'Operational',
         bannerText: 'All Systems Operational',
         description:
-          'Every 1 minute the background worker pings api.getorvexa.in to prevent Render idle sleep.',
+          'All core Orvexa API, gateway, and web portal services are operating normally.',
         textClass: 'text-[var(--orvexa-green)]',
         bannerClass: 'bg-[#10b981] dark:bg-[#147754] text-white',
       };
     case 'cold-start':
       return {
-        label: 'Cold-Start Wakeup',
-        shortLabel: 'Cold Wake',
-        bannerText: 'Slow Response · Cold-Start Detected',
+        label: 'Elevated Latency',
+        shortLabel: 'High Latency',
+        bannerText: 'Elevated Response Latency Detected',
         description:
-          'Response exceeded 3,000 ms, indicating the Render container spun up from idle. 1-minute pings keep it warm.',
+          'Response times exceeded 3,000 ms while monitored endpoints remained reachable.',
         textClass: 'text-[var(--orvexa-amber)]',
         bannerClass: 'bg-[#d97706] text-white',
       };
@@ -37,7 +37,7 @@ export function getStatusMeta(status: HealthState): StatusMeta {
         shortLabel: 'Degraded',
         bannerText: 'Partial Service Degradation',
         description:
-          'One or more monitored endpoints failed their latest live verification check.',
+          'One or more monitored endpoints failed their latest verification check.',
         textClass: 'text-[var(--orvexa-amber)]',
         bannerClass: 'bg-[#d97706] text-white',
       };
@@ -45,9 +45,9 @@ export function getStatusMeta(status: HealthState): StatusMeta {
       return {
         label: 'Unreachable',
         shortLabel: 'Down',
-        bannerText: 'Backend Service Unreachable',
+        bannerText: 'Service Unreachable',
         description:
-          'The primary Orvexa backend health endpoint failed consecutive verification probes.',
+          'The primary Orvexa backend health endpoint failed consecutive verification checks.',
         textClass: 'text-[var(--orvexa-red)]',
         bannerClass: 'bg-[#dc2626] text-white',
       };
@@ -55,12 +55,25 @@ export function getStatusMeta(status: HealthState): StatusMeta {
       return {
         label: '--',
         shortLabel: '--',
-        bannerText: 'Running Initial Live Verification...',
+        bannerText: 'Verifying Service Health...',
         description:
-          'Waiting for the backend worker to finish its first live request to api.getorvexa.in.',
+          'Collecting initial live response metrics across Orvexa platform services.',
         textClass: 'text-[var(--orvexa-muted)]',
         bannerClass: 'bg-[var(--orvexa-blue)] text-white dark:text-[#071124]',
       };
+  }
+}
+
+export function formatTriggerLabel(trigger: 'startup' | 'interval' | 'manual' | 'cron'): string {
+  switch (trigger) {
+    case 'manual':
+      return 'On-Demand';
+    case 'startup':
+      return 'Automated';
+    case 'interval':
+    case 'cron':
+    default:
+      return 'Scheduled';
   }
 }
 

@@ -4,6 +4,7 @@ import { LiveStatusPage } from './components/LiveStatusPage';
 import { LatencyHistoryPage } from './components/LatencyHistoryPage';
 import { EndpointsPage } from './components/EndpointsPage';
 import type { StatusCacheSnapshot } from './types/status';
+import { syncRouteSeo } from './utils/seo';
 
 function parseRouteFromLocation(): PageRoute {
   const path = window.location.pathname.toLowerCase();
@@ -108,6 +109,11 @@ export default function App() {
     return () => window.clearTimeout(quickId);
   }, [snapshot, fetchCachedStatus]);
 
+  // Sync document title, description, canonical, OpenGraph, and JSON-LD for active route
+  useEffect(() => {
+    syncRouteSeo(activePage, snapshot);
+  }, [activePage, snapshot]);
+
   // 1-second live countdown clock
   useEffect(() => {
     const tickId = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -174,32 +180,27 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[var(--orvexa-ink)]">Orvexa</span>
             <span aria-hidden="true">·</span>
-            <span>Practice automation for Chartered Accountants · 1-minute keep-alive monitor</span>
+            <span>Practice automation for Chartered Accountants · Real-time service status</span>
           </div>
-          <div className="flex items-center gap-5">
-            <a
-              href="https://www.getorvexa.in"
-              target="_blank"
-              rel="noreferrer"
-              className="transition-colors hover:text-[var(--orvexa-blue)]"
-            >
-              getorvexa.in
-            </a>
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:justify-end sm:gap-4">
             <a
               href="https://api.getorvexa.in/api/v1/health"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="transition-colors hover:text-[var(--orvexa-blue)]"
             >
               API Health
             </a>
             <a
-              href="https://github.com/Kshirajkumar/Orvexa_AI"
+              href="https://www.getorvexa.in"
               target="_blank"
-              rel="noreferrer"
-              className="transition-colors hover:text-[var(--orvexa-blue)]"
+              rel="noopener noreferrer"
+              className="orvexa-product-cta group inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-[12px] font-semibold text-white sm:px-3 sm:py-1.5 dark:text-[#071124]"
             >
-              GitHub
+              <span>Visit Orvexa</span>
+              <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-0.5">
+                →
+              </span>
             </a>
           </div>
         </div>

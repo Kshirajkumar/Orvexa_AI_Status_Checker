@@ -42,7 +42,7 @@ function StatusIcon({ status, className = 'h-4 w-4' }: { status: HealthState; cl
   }
 }
 
-function RenderStyleServiceRow({
+function ServiceStatusRow({
   endpoint,
   records,
   barCount,
@@ -193,7 +193,7 @@ export function LiveStatusPage({
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono-tabular text-[11.5px] text-[var(--orvexa-muted)] sm:text-[12px]">
-              api.getorvexa.in · 1-minute keep-alive · Last verified{' '}
+              Orvexa Platform · Real-time telemetry · Last updated{' '}
               {formatRelativeTime(snapshot.lastCheckedAt, nowMs)}
             </p>
             <h1
@@ -204,23 +204,36 @@ export function LiveStatusPage({
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3 shrink-0">
+            <a
+              href="https://www.getorvexa.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="orvexa-product-cta group col-span-2 inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-[13.5px] font-semibold text-white sm:col-span-1 sm:w-auto sm:px-5 dark:text-[#071124] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--orvexa-blue)]"
+            >
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-80 dark:bg-emerald-700" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 dark:bg-emerald-800" />
+              </span>
+              <span>Launch Orvexa</span>
+              <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
             <button
               type="button"
               onClick={onRunProbe}
               disabled={isProbing}
-              className="inline-flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[10px] border border-[var(--orvexa-line-strong)] bg-[var(--orvexa-card)] px-4 text-[13px] font-semibold text-[var(--orvexa-ink)] transition-colors duration-150 hover:border-[var(--orvexa-blue)] hover:text-[var(--orvexa-blue)] disabled:opacity-60"
+              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[var(--orvexa-line-strong)] bg-[var(--orvexa-card)] px-3 text-[12.5px] font-semibold text-[var(--orvexa-ink)] transition-colors duration-150 hover:border-[var(--orvexa-blue)] hover:text-[var(--orvexa-blue)] disabled:opacity-60 sm:w-auto sm:gap-2 sm:px-4 sm:text-[13px]"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isProbing ? 'animate-spin' : ''}`} />
-              <span>{isProbing ? 'Probing...' : 'Verify Live Now'}</span>
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isProbing ? 'animate-spin' : ''}`} />
+              <span>{isProbing ? 'Checking...' : 'Verify Live'}</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('endpoints')}
-              className="inline-flex h-10 cursor-pointer items-center gap-1 whitespace-nowrap px-2 text-[13px] font-medium text-[var(--orvexa-blue)] hover:underline"
+              className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-[var(--orvexa-line)] bg-[var(--orvexa-card)] px-3 text-[12.5px] font-medium text-[var(--orvexa-blue)] transition-colors hover:border-[var(--orvexa-blue)] hover:underline sm:w-auto sm:border-0 sm:bg-transparent sm:px-2 sm:text-[13px]"
             >
-              <span>View Endpoints</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <span>Endpoints</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
             </button>
           </div>
         </div>
@@ -238,7 +251,7 @@ export function LiveStatusPage({
 
           <div className="flex items-center gap-2 font-mono-tabular text-[12px] opacity-95 sm:text-[12.5px]">
             <Clock className="h-3.5 w-3.5 shrink-0" />
-            <span>Next keep-alive in {formatCountdown(snapshot.nextCheckAt, nowMs)}</span>
+            <span>Next check in {formatCountdown(snapshot.nextCheckAt, nowMs)}</span>
           </div>
         </div>
 
@@ -293,13 +306,13 @@ export function LiveStatusPage({
 
           <div className="p-4 sm:p-5">
             <p className="text-[11.5px] font-medium text-[var(--orvexa-muted)] sm:text-[12px]">
-              Keep-Alive Cycles
+              Completed Checks
             </p>
             <p className="font-mono-tabular mt-1.5 text-[19px] font-semibold text-[var(--orvexa-ink)] sm:text-[22px]">
               {snapshot.totalCyclesRun > 0 ? snapshot.totalCyclesRun : '--'}
             </p>
             <p className="font-mono-tabular mt-1 truncate text-[11px] text-[var(--orvexa-faint)] sm:text-[12px]">
-              Last tick {formatTimestamp(snapshot.lastCheckedAt)}
+              Last verified {formatTimestamp(snapshot.lastCheckedAt)}
             </p>
           </div>
         </div>
@@ -337,7 +350,7 @@ export function LiveStatusPage({
 
         <div className="divide-y divide-[var(--orvexa-line)] overflow-hidden rounded-[12px] border border-[var(--orvexa-line)] bg-[var(--orvexa-card)]">
           {snapshot.endpoints.map((endpoint) => (
-            <RenderStyleServiceRow
+            <ServiceStatusRow
               key={endpoint.id}
               endpoint={endpoint}
               records={snapshot.history}

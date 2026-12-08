@@ -1,0 +1,20 @@
+# Orvexa System Status
+
+> Official real-time service availability, latency telemetry, and incident history portal for Orvexa AI (https://www.getorvexa.in).
+
+## Overview
+Orvexa builds practice automation workflows for Chartered Accountants and accounting teams. This status portal provides transparent, real-time operational health checks, percentile response latency tracking, and historical daily uptime metrics across Orvexa platform services.
+
+## Pages
+- [Live Status](/): Current operational banner, live response latency, uptime percentage, and rolling availability indicators for all core services.
+- [Latency & Uptime History](/history): Interactive bar graphs, latency trend lines, response time distributions, daily uptime calendar, and historical verification logs.
+- [Monitored Endpoints](/endpoints): Detailed diagnostics for verified Orvexa API, gateway, and web portal endpoints.
+
+## Monitored Services
+- **Orvexa Backend Health** (`https://api.getorvexa.in/api/v1/health`): Core backend API readiness and health telemetry endpoint.
+- **Orvexa API Gateway** (`https://api.getorvexa.in/`): Root JSON gateway service for api.getorvexa.in.
+- **Orvexa Web Portal** (`https://www.getorvexa.in`): Primary web product and client portal availability.
+
+## Official Links
+- Website: https://www.getorvexa.in
+- API Health Endpoint: https://api.getorvexa.in/api/v1/health

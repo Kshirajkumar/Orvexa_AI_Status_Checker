@@ -11,7 +11,7 @@ export function EndpointsPage({ snapshot }: EndpointsPageProps) {
     <div className="space-y-9">
       <section className="pt-1">
         <p className="font-mono-tabular text-[12px] text-[var(--orvexa-muted)]">
-          Target Host: api.getorvexa.in · Interval: {Math.round(snapshot.intervalMs / 60000)}m · Cold-start threshold: {snapshot.coldStartThresholdMs} ms
+          Target Host: api.getorvexa.in · Check cadence: {Math.round(snapshot.intervalMs / 60000)}m · Latency threshold: {snapshot.coldStartThresholdMs} ms
         </p>
         <h1 className="font-display mt-2 text-[clamp(1.75rem,3vw,2.5rem)] font-semibold tracking-[-0.03em] text-[var(--orvexa-ink)]">
           Monitored Endpoints

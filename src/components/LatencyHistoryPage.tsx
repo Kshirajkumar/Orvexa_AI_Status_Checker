@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Search, XCircle } from 'lucide-react';
 import type { EndpointId, ProbeRecord, StatusCacheSnapshot } from '../types/status';
-import { formatDateAndTime, formatLatency, formatTimestamp } from '../utils/formatters';
+import { formatDateAndTime, formatLatency, formatTimestamp, formatTriggerLabel } from '../utils/formatters';
 import { UptimeCalendar } from './UptimeCalendar';
 
 interface LatencyHistoryPageProps {
@@ -62,7 +62,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
       { label: '200 – 500 ms', count: 0, color: 'bg-[var(--orvexa-blue)]' },
       { label: '500 – 1,500 ms', count: 0, color: 'bg-[#38bdf8]' },
       { label: '1,500 – 3,000 ms', count: 0, color: 'bg-[#f59e0b]' },
-      { label: '> 3,000 ms / Cold', count: 0, color: 'bg-[#d97706]' },
+      { label: '> 3,000 ms (Slow)', count: 0, color: 'bg-[#d97706]' },
       { label: 'Failed', count: 0, color: 'bg-[#ef4444]' },
     ];
     for (const r of chartSeries) {
@@ -267,9 +267,9 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
             {hoveredRecord
               ? `${formatDateAndTime(hoveredRecord.timestamp)} · ${
                   hoveredRecord.ok ? formatLatency(hoveredRecord.latencyMs) : '--'
-                } · HTTP ${hoveredRecord.statusCode ?? '--'} · ${hoveredRecord.trigger}`
+                } · HTTP ${hoveredRecord.statusCode ?? '--'} · ${formatTriggerLabel(hoveredRecord.trigger)}`
               : chartSeries.length > 0
-                ? `FIFO window: ${chartSeries.length} probes (oldest drops as new arrives)`
+                ? `Rolling window: ${chartSeries.length} checks`
                 : '--'}
           </span>
         </div>
@@ -291,7 +291,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
                   style={{ bottom: `calc(${thresholdRatio * 100}% * 0.85 + 12px)` }}
                 >
                   <span className="font-mono-tabular absolute -top-5 right-0 text-[10.5px] text-[var(--orvexa-amber)]">
-                    3,000 ms cold-start
+                    3,000 ms latency threshold
                   </span>
                 </div>
               )}
@@ -457,7 +457,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
               [
                 { id: 'all', label: 'All Events' },
                 { id: 'nominal', label: 'Nominal' },
-                { id: 'cold-start', label: 'Cold Starts' },
+                { id: 'cold-start', label: 'Slow Responses' },
                 { id: 'failed', label: 'Failures' },
               ] as const
             ).map((tab) => (
@@ -542,7 +542,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
                 const statusLabel = !record.ok
                   ? 'Failed'
                   : record.coldStartDetected
-                    ? 'Cold Wake'
+                    ? 'Slow'
                     : 'Healthy';
 
                 return (
@@ -567,7 +567,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono-tabular text-[12px] text-[var(--orvexa-muted)]">
                       <span>
-                        HTTP {record.statusCode ?? '--'} · {record.ok ? formatLatency(record.latencyMs) : '--'} · {record.trigger}
+                        HTTP {record.statusCode ?? '--'} · {record.ok ? formatLatency(record.latencyMs) : '--'} · {formatTriggerLabel(record.trigger)}
                       </span>
                       <span>{formatTimestamp(record.timestamp)}</span>
                     </div>
@@ -598,7 +598,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
                     const statusLabel = !record.ok
                       ? 'Failed'
                       : record.coldStartDetected
-                        ? 'Cold Wake'
+                        ? 'Slow'
                         : 'Healthy';
 
                     return (
@@ -627,7 +627,7 @@ export function LatencyHistoryPage({ snapshot }: LatencyHistoryPageProps) {
                           </div>
                         </td>
                         <td className="px-4 py-3 font-mono-tabular text-[12px] text-[var(--orvexa-muted)]">
-                          {record.trigger}
+                          {formatTriggerLabel(record.trigger)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono-tabular text-[var(--orvexa-ink)]">
                           {record.statusCode ?? '--'}

@@ -296,7 +296,7 @@ export function UptimeCalendar({ dailyStats, history }: UptimeCalendarProps) {
             </strong>
           </span>
           <span>
-            Cold Starts:{' '}
+            Slow Responses:{' '}
             <strong className="text-[var(--orvexa-ink)]">
               {selectedStats ? selectedStats.coldStartCount : '--'}
             </strong>

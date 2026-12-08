@@ -1,0 +1,21 @@
+{
+  "name": "Orvexa System Status",
+  "short_name": "Orvexa Status",
+  "description": "Real-time service availability, API response latency, and daily uptime history for the Orvexa platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#2347d9",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

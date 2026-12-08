@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /history
+Allow: /endpoints
+Disallow: /api/
+
+Sitemap: /sitemap.xml
