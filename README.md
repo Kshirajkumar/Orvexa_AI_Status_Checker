@@ -20,6 +20,7 @@ Run `supabase_status_table.sql` once in your **Supabase → SQL Editor** to crea
      - `SUPABASE_SECRET_KEY` *(same server secret key as your main backend)*
 3. Keep the Render service names aligned with the fallback URLs in both repositories' `.github/workflows/keep-alive.yml` files. The configured fallbacks are `orvexa-ai-status-checker.onrender.com` and `orvexa-ai-8vbc.onrender.com`; update them if your Render service URLs differ.
 4. Ensure GitHub Actions is enabled for both repositories and that each workflow is present on its default branch. The scheduled job checks both services every five minutes; use **GitHub → Actions → Orvexa Status & Backend Keep-Alive → Run workflow** to test it immediately.
+5. The `Status monitor CI` workflow runs dependency installation, type-checking, and a production build on pushes and pull requests to `main`.
 
 ## Keep-Alive Behavior and Limits
 
