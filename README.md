@@ -18,5 +18,12 @@ Run `supabase_status_table.sql` once in your **Supabase → SQL Editor** to crea
      - `TARGET_WEB_URL=https://www.getorvexa.in`
      - `SUPABASE_URL` *(same Supabase project URL as your main backend)*
      - `SUPABASE_SECRET_KEY` *(same server secret key as your main backend)*
-3. Copy your deployed Render URL and replace `YOUR-STATUS-SERVICE.onrender.com` inside `.github/workflows/keep-alive.yml`.
-4. Open **GitHub → Actions → Orvexa Status & Backend Keep-Alive → Run workflow** once to activate the 5-minute schedule keeping both Render services awake 24/7.
+3. Keep the Render service names aligned with the fallback URLs in both repositories' `.github/workflows/keep-alive.yml` files. The configured fallbacks are `orvexa-ai-status-checker.onrender.com` and `orvexa-ai-8vbc.onrender.com`; update them if your Render service URLs differ.
+4. Ensure GitHub Actions is enabled for both repositories and that each workflow is present on its default branch. The scheduled job checks both services every five minutes; use **GitHub → Actions → Orvexa Status & Backend Keep-Alive → Run workflow** to test it immediately.
+
+## Keep-Alive Behavior and Limits
+
+- The status service probes the backend health endpoint every minute (`PROBE_INTERVAL_MS=60000`). The backend worker pings the status health endpoint and its own health endpoint every minute, deferring its self-ping when recent external traffic already kept it active.
+- The backend worker retries failed requests and uses the direct Render URL as a fallback. The GitHub Actions workflows are an independent wake-up path: they check both services every five minutes and try the Render URL if the custom domain fails.
+- Either running service can wake its peer with an inbound health request. If both have stopped, only an external scheduler such as GitHub Actions can initiate a request; a sleeping process cannot run its own timer.
+- This is best-effort on Render's free plan, not an always-on guarantee. Scheduled workflows can be delayed or disabled, and Render's free instance-hour limits or platform incidents can still stop a service. Use an always-on plan or an independent uptime-monitoring provider if uninterrupted availability is required.
