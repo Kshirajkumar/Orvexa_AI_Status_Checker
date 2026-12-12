@@ -2,7 +2,7 @@ name: Orvexa Status & Backend Keep-Alive
 
 on:
   schedule:
-    # GitHub Actions fastest cron is every 5 minutes (well inside Render's 15-min sleep limit)
+    # GitHub Actions fallback cron: every 5 minutes
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
@@ -28,8 +28,7 @@ jobs:
         if: always()
         run: |
           for url in \
-            "https://status.getorvexa.in/api/health" \
-            "https://orvexa-ai-status-checker.onrender.com/api/health"; do
+            "https://status.getorvexa.in/api/health"; do
             echo "Pinging ${url}"
             if curl --fail --silent --show-error --connect-timeout 10 --max-time 60 "$url"; then
               exit 0
