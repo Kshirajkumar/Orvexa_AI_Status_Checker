@@ -288,7 +288,7 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
   return activeProbePromise;
 }
 
-export async function createApp(): Promise<express.Express> {
+async function startServer(): Promise<void> {
   persistedState = await loadInitialStateFromDb();
 
   const app = express();
@@ -464,11 +464,6 @@ export async function createApp(): Promise<express.Express> {
     });
   }
 
-  return app;
-}
-
-async function startServer(): Promise<void> {
-  const app = await createApp();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Orvexa Status server listening on port ${PORT} (${persistedState.storageBackend})`);
     console.log(`Scheduled health checks: ${PROBE_INTERVAL_MS / 1000}s -> ${TARGET_API_URL}/api/v1/health`);
@@ -481,6 +476,4 @@ async function startServer(): Promise<void> {
   });
 }
 
-if (!process.env.VERCEL) {
-  void startServer();
-}
+void startServer();
