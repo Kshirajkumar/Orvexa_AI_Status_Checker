@@ -8,8 +8,9 @@ Run `supabase_status_table.sql` once in your **Supabase → SQL Editor** to crea
 ## 2. Deploy to Render
 1. Push this repository to GitHub (`main` branch).
 2. Create a **Render Web Service** connected to this repository:
-   - **Build Command:** `npm install --include=dev && npm run build`
-   - **Start Command:** `npm start`
+   - **Runtime:** `Bun`
+   - **Build Command:** `bun install --frozen-lockfile && bun run build`
+   - **Start Command:** `bun run start`
    - **Health Check Path:** `/api/health`
    - **Environment Variables:**
      - `NODE_ENV=production`

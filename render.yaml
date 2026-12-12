@@ -1,10 +1,10 @@
 services:
   - type: web
     name: orvexa-status-monitor
-    runtime: node
+    runtime: bun
     plan: free
-    buildCommand: npm install --include=dev && npm run build
-    startCommand: npm start
+    buildCommand: bun install --frozen-lockfile && bun run build
+    startCommand: bun run start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
