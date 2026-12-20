@@ -152,6 +152,11 @@ function saveLocalCache(state: PersistedState): void {
   }
 }
 
+/** One best-effort write per probe cycle; failures fall back to local cache, never an immediate Supabase retry. */
+export async function insertProbeRowsOnce(supabase: SupabaseClient, rows: DbProbeRow[]) {
+  return supabase.from('status_probe_logs').insert(rows);
+}
+
 export async function loadInitialStateFromDb(): Promise<PersistedState> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -245,7 +250,7 @@ export async function persistProbeCycle(
       trigger_source: rec.trigger,
     }));
 
-    const { error } = await supabase.from('status_probe_logs').insert(dbRows);
+    const { error } = await insertProbeRowsOnce(supabase, dbRows);
     if (error) {
       console.error('[db] Failed inserting probe rows into status_probe_logs:', error.message);
       saveLocalCache(nextState);
