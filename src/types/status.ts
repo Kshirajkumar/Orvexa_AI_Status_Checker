@@ -61,6 +61,7 @@ export interface StatusCacheSnapshot {
   nextCheckAt: string | null;
   serverStartedAt: string;
   totalCyclesRun: number;
+  totalCyclesEstimated?: boolean;
   isProbing: boolean;
   endpoints: EndpointSummary[];
   history: ProbeRecord[];

@@ -13,6 +13,7 @@ const CACHE_FILE = path.join(CACHE_DIR, 'probe-cache.json');
 
 export interface PersistedState {
   totalCyclesRun: number;
+  totalCyclesEstimated?: boolean;
   lastCheckedAt: string | null;
   history: ProbeRecord[];
   dailyStats: DailyUptimeStat[];
@@ -122,6 +123,7 @@ function loadLocalCache(): PersistedState {
             : mergeDailyStats([], history);
         return {
           totalCyclesRun: typeof parsed.totalCyclesRun === 'number' ? parsed.totalCyclesRun : 0,
+          totalCyclesEstimated: parsed.totalCyclesEstimated === true,
           lastCheckedAt: typeof parsed.lastCheckedAt === 'string' ? parsed.lastCheckedAt : null,
           history,
           dailyStats,
@@ -157,8 +159,7 @@ export async function insertProbeRowsOnce(supabase: SupabaseClient, rows: DbProb
   return supabase.from('status_probe_logs').insert(rows);
 }
 
-export async function loadInitialStateFromDb(): Promise<PersistedState> {
-  const supabase = getSupabaseClient();
+export async function loadInitialStateFromDb(supabase: SupabaseClient | null = getSupabaseClient()): Promise<PersistedState> {
   if (!supabase) {
     console.log('[db] SUPABASE_URL / SUPABASE_SECRET_KEY not set — using local .cache storage');
     return loadLocalCache();
@@ -171,7 +172,7 @@ export async function loadInitialStateFromDb(): Promise<PersistedState> {
         .select('*')
         .order('checked_at', { ascending: false })
         .limit(MAX_HISTORY_RECORDS),
-      supabase.from('status_probe_logs').select('id', { count: 'exact', head: true }),
+      supabase.from('status_probe_logs').select('id', { count: 'estimated', head: true }),
       supabase
         .from('status_probe_logs')
         .select('checked_at, endpoint_id, ok, latency_ms, cold_start_detected')
@@ -203,11 +204,12 @@ export async function loadInitialStateFromDb(): Promise<PersistedState> {
     );
 
     console.log(
-      `[db] Connected to Supabase table status_probe_logs (${history.length} recent rows loaded, ${totalRows} total)`,
+      `[db] Connected to Supabase table status_probe_logs (${history.length} recent rows loaded, ~${totalRows} total)`,
     );
 
     return {
       totalCyclesRun: Math.ceil(totalRows / TARGET_COUNT),
+      totalCyclesEstimated: true,
       lastCheckedAt: history[0]?.timestamp ?? null,
       history,
       dailyStats,
@@ -227,6 +229,7 @@ export async function persistProbeCycle(
 ): Promise<PersistedState> {
   const nextState: PersistedState = {
     totalCyclesRun: currentState.totalCyclesRun + 1,
+    totalCyclesEstimated: currentState.totalCyclesEstimated,
     lastCheckedAt: checkedAtIso,
     history: [...newRecords, ...currentState.history].slice(0, MAX_HISTORY_RECORDS),
     dailyStats: mergeDailyStats(currentState.dailyStats, newRecords),

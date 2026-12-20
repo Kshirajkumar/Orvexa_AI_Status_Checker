@@ -309,7 +309,7 @@ export function LiveStatusPage({
               Completed Checks
             </p>
             <p className="font-mono-tabular mt-1.5 text-[19px] font-semibold text-[var(--orvexa-ink)] sm:text-[22px]">
-              {snapshot.totalCyclesRun > 0 ? snapshot.totalCyclesRun : '--'}
+              {snapshot.totalCyclesRun > 0 ? `${snapshot.totalCyclesEstimated ? '~' : ''}${snapshot.totalCyclesRun}` : '--'}
             </p>
             <p className="font-mono-tabular mt-1 truncate text-[11px] text-[var(--orvexa-faint)] sm:text-[12px]">
               Last verified {formatTimestamp(snapshot.lastCheckedAt)}

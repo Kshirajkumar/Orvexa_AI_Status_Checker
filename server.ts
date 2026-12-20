@@ -257,6 +257,7 @@ function buildSnapshot(): StatusCacheSnapshot {
     nextCheckAt,
     serverStartedAt,
     totalCyclesRun: persistedState.totalCyclesRun,
+    totalCyclesEstimated: persistedState.totalCyclesEstimated,
     isProbing: activeProbePromise !== null,
     endpoints,
     history: persistedState.history,

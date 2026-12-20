@@ -1,6 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { insertProbeRowsOnce, persistProbeRowsOnce } from '../src/db/statusStore.ts';
+import { insertProbeRowsOnce, loadInitialStateFromDb, persistProbeRowsOnce } from '../src/db/statusStore.ts';
+
+test('startup requests an estimated count and marks the cycle total as approximate', async () => {
+  let countMode: unknown;
+  const client = {
+    from(table: string) {
+      assert.equal(table, 'status_probe_logs');
+      return {
+        select(_columns: string, options?: { count?: string; head?: boolean }) {
+          if (options?.head) {
+            countMode = options.count;
+            return Promise.resolve({ count: 12345, error: null });
+          }
+          return {
+            gte() { return this; },
+            order() { return this; },
+            limit() { return Promise.resolve({ data: [], error: null }); },
+          };
+        },
+      };
+    },
+  } as never;
+  const state = await loadInitialStateFromDb(client);
+  assert.equal(countMode, 'estimated');
+  assert.equal(state.totalCyclesRun, 4115);
+  assert.equal(state.totalCyclesEstimated, true);
+});
 
 test('a failed status probe write is attempted once so the caller can use local-cache fallback', async () => {
   let attempts = 0;
