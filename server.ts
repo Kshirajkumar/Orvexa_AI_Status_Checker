@@ -280,7 +280,8 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
       });
       pendingProbeRows.push(...results);
       if (pendingProbeRows.length >= PROBE_DB_BATCH_SIZE || trigger === 'manual' || trigger === 'startup') {
-        await persistProbeRowsOnce(persistedState, pendingProbeRows);
+        const stored = await persistProbeRowsOnce(persistedState, pendingProbeRows);
+        persistedState.storageBackend = stored ? 'supabase' : 'local-cache';
         pendingProbeRows = [];
       }
       nextCheckAt = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();

@@ -271,7 +271,7 @@ export async function persistProbeRowsOnce(
   supabase: SupabaseClient | null = getSupabaseClient(),
 ): Promise<boolean> {
   if (!supabase) {
-    saveLocalCache(currentState);
+    saveLocalCache({ ...currentState, storageBackend: 'local-cache' });
     return false;
   }
   const dbRows: DbProbeRow[] = records.map((rec) => ({
@@ -292,7 +292,7 @@ export async function persistProbeRowsOnce(
   const { error } = await insertProbeRowsOnce(supabase, dbRows);
   if (error) {
     console.error('[db] Failed inserting batched probe rows into status_probe_logs:', error.message);
-    saveLocalCache(currentState);
+    saveLocalCache({ ...currentState, storageBackend: 'local-cache' });
     return false;
   }
   return true;
