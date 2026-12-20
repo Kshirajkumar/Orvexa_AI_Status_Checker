@@ -14,6 +14,7 @@ import type {
 import {
   loadInitialStateFromDb,
   persistProbeCycle,
+  persistProbeRowsOnce,
   type PersistedState,
 } from './src/db/statusStore.ts';
 
@@ -78,6 +79,8 @@ let persistedState: PersistedState = {
 let nextCheckAt: string | null = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
 let activeProbePromise: Promise<StatusCacheSnapshot> | null = null;
 let lastManualTriggerAt = 0;
+let pendingProbeRows: ProbeRecord[] = [];
+const PROBE_DB_BATCH_SIZE = TARGETS.length * 5;
 
 async function fetchWithTimeout(
   url: string,
@@ -271,7 +274,15 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
       const results = await Promise.all(TARGETS.map((target) => probeTarget(target, trigger)));
       const nowIso = new Date().toISOString();
 
-      persistedState = await persistProbeCycle(persistedState, results, nowIso);
+      persistedState = await persistProbeCycle(persistedState, results, nowIso, {
+        persistToDatabase: false,
+        persistToLocalCache: persistedState.storageBackend !== 'supabase',
+      });
+      pendingProbeRows.push(...results);
+      if (pendingProbeRows.length >= PROBE_DB_BATCH_SIZE || trigger === 'manual' || trigger === 'startup') {
+        await persistProbeRowsOnce(persistedState, pendingProbeRows);
+        pendingProbeRows = [];
+      }
       nextCheckAt = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
 
       const apiCheck = results.find((r) => r.endpointId === 'api-health');

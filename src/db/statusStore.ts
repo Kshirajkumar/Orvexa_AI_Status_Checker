@@ -223,6 +223,7 @@ export async function persistProbeCycle(
   currentState: PersistedState,
   newRecords: ProbeRecord[],
   checkedAtIso: string,
+  options: { persistToDatabase?: boolean; persistToLocalCache?: boolean } = {},
 ): Promise<PersistedState> {
   const nextState: PersistedState = {
     totalCyclesRun: currentState.totalCyclesRun + 1,
@@ -232,7 +233,7 @@ export async function persistProbeCycle(
     storageBackend: currentState.storageBackend,
   };
 
-  const supabase = getSupabaseClient();
+  const supabase = options.persistToDatabase === false ? null : getSupabaseClient();
   if (supabase) {
     const dbRows: DbProbeRow[] = newRecords.map((rec) => ({
       id: rec.id,
@@ -258,8 +259,41 @@ export async function persistProbeCycle(
       nextState.storageBackend = 'supabase';
     }
   } else {
-    saveLocalCache(nextState);
+    if (options.persistToLocalCache !== false) saveLocalCache(nextState);
   }
 
   return nextState;
+}
+
+export async function persistProbeRowsOnce(
+  currentState: PersistedState,
+  records: ProbeRecord[],
+  supabase: SupabaseClient | null = getSupabaseClient(),
+): Promise<boolean> {
+  if (!supabase) {
+    saveLocalCache(currentState);
+    return false;
+  }
+  const dbRows: DbProbeRow[] = records.map((rec) => ({
+    id: rec.id,
+    checked_at: rec.timestamp,
+    endpoint_id: rec.endpointId,
+    endpoint_name: rec.endpointName,
+    target_url: rec.targetUrl,
+    resolved_url: rec.resolvedUrl,
+    ok: rec.ok,
+    status_code: rec.statusCode,
+    latency_ms: rec.latencyMs,
+    cold_start_detected: rec.coldStartDetected,
+    response_preview: rec.responsePreview,
+    error: rec.error,
+    trigger_source: rec.trigger,
+  }));
+  const { error } = await insertProbeRowsOnce(supabase, dbRows);
+  if (error) {
+    console.error('[db] Failed inserting batched probe rows into status_probe_logs:', error.message);
+    saveLocalCache(currentState);
+    return false;
+  }
+  return true;
 }
