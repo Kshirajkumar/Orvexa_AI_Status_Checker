@@ -1,6 +1,5 @@
 {
-  "name": "Orvexa Status & Keep-Alive",
-  "description": "Live operational status, latency history, and 1-minute Render keep-alive monitor for Orvexa AI (api.getorvexa.in).",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "Orvexa Status Monitor",
+  "description": "Live operational status and latency history monitor for Orvexa AI (in-memory / local cache only; zero database writes).",
+  "requestFramePermissions": []
 }

@@ -1,92 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { insertProbeRowsOnce, loadInitialStateFromDb, persistProbeRowsOnce } from '../src/db/statusStore.ts';
+import { mergeDailyStats, persistProbeCycle } from '../src/db/statusStore.ts';
 
-test('startup requests an estimated count and marks the cycle total as approximate', async () => {
-  let countMode: unknown;
-  const client = {
-    from(table: string) {
-      assert.equal(table, 'status_probe_logs');
-      return {
-        select(_columns: string, options?: { count?: string; head?: boolean }) {
-          if (options?.head) {
-            countMode = options.count;
-            return Promise.resolve({ count: 12345, error: null });
-          }
-          return {
-            gte() { return this; },
-            order() { return this; },
-            limit() { return Promise.resolve({ data: [], error: null }); },
-          };
-        },
-      };
-    },
-  } as never;
-  const state = await loadInitialStateFromDb(client);
-  assert.equal(countMode, 'estimated');
-  assert.equal(state.totalCyclesRun, 4115);
-  assert.equal(state.totalCyclesEstimated, true);
-});
-
-test('a failed status probe write is attempted once so the caller can use local-cache fallback', async () => {
-  let attempts = 0;
-  const expectedError = { message: 'PostgREST unavailable' };
-  const client = {
-    from(table: string) {
-      assert.equal(table, 'status_probe_logs');
-      return {
-        insert() {
-          attempts += 1;
-          return Promise.resolve({ error: expectedError });
-        },
-      };
-    },
-  } as never;
-
-  const result = await insertProbeRowsOnce(client, []);
-  assert.equal(result.error, expectedError);
-  assert.equal(attempts, 1);
-});
-
-test('status probe rows are persisted as one batch request', async () => {
-  let insertedRows: unknown = null;
-  let attempts = 0;
-  const client = {
-    from(table: string) {
-      assert.equal(table, 'status_probe_logs');
-      return {
-        insert(rows: unknown) {
-          attempts += 1;
-          insertedRows = rows;
-          return Promise.resolve({ error: null });
-        },
-      };
-    },
-  } as never;
-  const state = {
-    totalCyclesRun: 1,
-    lastCheckedAt: '2026-12-20T00:00:00.000Z',
+test('persistProbeCycle stores records purely in memory/local-cache with no database backend', async () => {
+  const initialState = {
+    totalCyclesRun: 0,
+    lastCheckedAt: null,
     history: [],
     dailyStats: [],
-    storageBackend: 'supabase' as const,
+    storageBackend: 'local-cache' as const,
   };
-  const records = Array.from({ length: 15 }, (_, index) => ({
-    id: `probe-${index}`,
-    timestamp: '2026-12-20T00:01:00.000Z',
-    endpointId: 'api-health' as const,
-    endpointName: 'Orvexa Backend Health',
-    targetUrl: 'https://api.example.test',
-    resolvedUrl: 'https://api.example.test',
-    ok: true,
-    statusCode: 200,
-    latencyMs: 100,
-    coldStartDetected: false,
-    fallbackUsed: false,
-    responsePreview: '',
-    error: null,
-    trigger: 'interval' as const,
-  }));
-  assert.equal(await persistProbeRowsOnce(state, records, client), true);
-  assert.equal(attempts, 1);
-  assert.equal((insertedRows as unknown[]).length, 15);
+  const records = [
+    {
+      id: 'probe-1',
+      timestamp: '2026-12-27T00:00:00.000Z',
+      endpointId: 'api-health' as const,
+      endpointName: 'Orvexa Backend Health',
+      targetUrl: 'https://api.example.test',
+      resolvedUrl: 'https://api.example.test',
+      ok: true,
+      statusCode: 200,
+      latencyMs: 120,
+      coldStartDetected: false,
+      fallbackUsed: false,
+      responsePreview: '',
+      error: null,
+      trigger: 'interval' as const,
+    },
+  ];
+  const next = await persistProbeCycle(initialState, records, records[0].timestamp, {
+    persistToLocalCache: false,
+  });
+  assert.equal(next.storageBackend, 'local-cache');
+  assert.equal(next.totalCyclesRun, 1);
+  assert.equal(next.history.length, 1);
+  assert.equal(next.dailyStats.length, 1);
+});
+
+test('mergeDailyStats aggregates ok and failed checks without duplicates', () => {
+  const stats = mergeDailyStats([], [
+    { timestamp: '2026-12-27T01:00:00.000Z', endpointId: 'api-health', ok: true, latencyMs: 100, coldStartDetected: false },
+    { timestamp: '2026-12-27T02:00:00.000Z', endpointId: 'api-health', ok: false, latencyMs: 500, coldStartDetected: false },
+  ]);
+  assert.equal(stats.length, 1);
+  assert.equal(stats[0].totalChecks, 2);
+  assert.equal(stats[0].successfulChecks, 1);
+  assert.equal(stats[0].totalLatencyMs, 100);
 });

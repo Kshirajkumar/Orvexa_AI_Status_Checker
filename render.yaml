@@ -11,14 +11,7 @@ services:
         value: production
       - key: PROBE_INTERVAL_MS
         value: "60000"
-      # Flush ~1 batch per hour (60 cycles * 3 targets) to minimize production DB load.
-      - key: PROBE_DB_BATCH_SIZE
-        value: "180"
       - key: TARGET_API_URL
         value: https://api.getorvexa.in
       - key: TARGET_WEB_URL
         value: https://www.getorvexa.in
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false

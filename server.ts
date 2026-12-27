@@ -12,9 +12,8 @@ import type {
   StatusCacheSnapshot,
 } from './src/types/status.ts';
 import {
-  loadInitialStateFromDb,
+  loadInitialState,
   persistProbeCycle,
-  persistProbeRowsOnce,
   type PersistedState,
 } from './src/db/statusStore.ts';
 
@@ -79,19 +78,6 @@ let persistedState: PersistedState = {
 let nextCheckAt: string | null = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
 let activeProbePromise: Promise<StatusCacheSnapshot> | null = null;
 let lastManualTriggerAt = 0;
-let pendingProbeRows: ProbeRecord[] = [];
-const parsedBatchSize = Number(process.env.PROBE_DB_BATCH_SIZE);
-// Default to roughly one hourly write (60 cycles * 3 targets) so the monitor
-// does not add steady write pressure to the database it observes.
-const PROBE_DB_BATCH_SIZE =
-  Number.isFinite(parsedBatchSize) && parsedBatchSize >= TARGETS.length
-    ? Math.floor(parsedBatchSize)
-    : TARGETS.length * 60;
-const MAX_PENDING_PROBE_ROWS = Math.max(PROBE_DB_BATCH_SIZE * 2, TARGETS.length * 120);
-const DB_WRITE_BACKOFF_INITIAL_MS = 5 * 60_000;
-const DB_WRITE_BACKOFF_MAX_MS = 60 * 60_000;
-let dbWriteBackoffMs = 0;
-let nextDbWriteAllowedAt = 0;
 
 async function fetchWithTimeout(
   url: string,
@@ -287,41 +273,13 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
       const nowIso = new Date().toISOString();
 
       persistedState = await persistProbeCycle(persistedState, results, nowIso, {
-        persistToDatabase: false,
-        persistToLocalCache: persistedState.storageBackend !== 'supabase',
+        persistToLocalCache: true,
       });
-      pendingProbeRows.push(...results);
-      if (pendingProbeRows.length > MAX_PENDING_PROBE_ROWS) {
-        pendingProbeRows = pendingProbeRows.slice(pendingProbeRows.length - MAX_PENDING_PROBE_ROWS);
-      }
-
-      const nowMs = Date.now();
-      const shouldFlushToDb =
-        nowMs >= nextDbWriteAllowedAt &&
-        (pendingProbeRows.length >= PROBE_DB_BATCH_SIZE || trigger === 'startup');
-
-      if (shouldFlushToDb) {
-        const stored = await persistProbeRowsOnce(persistedState, pendingProbeRows);
-        persistedState.storageBackend = stored ? 'supabase' : 'local-cache';
-        if (stored) {
-          dbWriteBackoffMs = 0;
-          nextDbWriteAllowedAt = 0;
-          pendingProbeRows = [];
-        } else {
-          dbWriteBackoffMs = dbWriteBackoffMs
-            ? Math.min(dbWriteBackoffMs * 2, DB_WRITE_BACKOFF_MAX_MS)
-            : DB_WRITE_BACKOFF_INITIAL_MS;
-          nextDbWriteAllowedAt = nowMs + dbWriteBackoffMs;
-          console.warn(
-            `[db] Backing off status_probe_logs writes for ${Math.round(dbWriteBackoffMs / 60_000)}m after write failure`,
-          );
-        }
-      }
       nextCheckAt = new Date(Date.now() + PROBE_INTERVAL_MS).toISOString();
 
       const apiCheck = results.find((r) => r.endpointId === 'api-health');
       console.log(
-        `[keep-alive:${trigger}] db=${persistedState.storageBackend} api=${apiCheck?.ok ? 'OK' : 'FAIL'} status=${apiCheck?.statusCode ?? '--'} latency=${apiCheck?.latencyMs ?? 0}ms`,
+        `[probe:${trigger}] storage=${persistedState.storageBackend} api=${apiCheck?.ok ? 'OK' : 'FAIL'} status=${apiCheck?.statusCode ?? '--'} latency=${apiCheck?.latencyMs ?? 0}ms`,
       );
 
       return buildSnapshot();
@@ -334,7 +292,7 @@ async function runProbeCycle(trigger: ProbeRecord['trigger']): Promise<StatusCac
 }
 
 async function startServer(): Promise<void> {
-  persistedState = await loadInitialStateFromDb();
+  persistedState = await loadInitialState();
 
   const app = express();
   app.set('trust proxy', 1);
